@@ -1,0 +1,215 @@
+
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <title>Quiz Olímpico VR - Evo7Start</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="description" content="Quiz Olímpico em WebXR | Compatível com Meta Quest 2">
+  <script src="https://aframe.io/releases/1.4.1/aframe.min.js"></script>
+  <style>
+    body { margin:0; font-family: Arial, sans-serif; }
+    .no-vr-note { position: absolute; left: 10px; top: 10px; color: white; z-index: 2; }
+  </style>
+</head>
+<body>
+  <div class="no-vr-note">Abra este arquivo em um servidor (ex.: GitHub Pages / Netlify). No Quest 2, abra no Meta Browser e clique em "Enter VR".</div>
+
+  <a-scene background="color: #001a33">
+    <!-- Camera + Cursor (para gaze) -->
+    <a-entity id="cameraRig" position="0 1.6 0">
+      <a-entity camera look-controls>
+        <a-entity 
+          cursor="fuse: false; rayOrigin: mouse" 
+          raycaster="objects: .clickable"
+          position="0 0 -1"
+          geometry="primitive: ring; radiusInner: 0.01; radiusOuter: 0.02"
+          material="color: #fff; shader: flat">
+        </a-entity>
+      </a-entity>
+    </a-entity>
+
+    <!-- Lighting -->
+    <a-entity light="type: ambient; intensity: 0.8"></a-entity>
+    <a-entity light="type: directional; intensity: 0.6" position="-1 2 1"></a-entity>
+
+    <!-- Arena floor -->
+    <a-plane rotation="-90 0 0" width="20" height="20" color="#073b2f"></a-plane>
+
+    <!-- Olympic rings backdrop -->
+    <a-entity position="0 2 -4">
+      <a-entity geometry="primitive: ring; radiusInner: 0.26; radiusOuter: 0.3" material="color: #0000ff; shader: flat" position="-0.9 0 0"></a-entity>
+      <a-entity geometry="primitive: ring; radiusInner: 0.26; radiusOuter: 0.3" material="color: #000000; shader: flat" position="-0.3 0 0"></a-entity>
+      <a-entity geometry="primitive: ring; radiusInner: 0.26; radiusOuter: 0.3" material="color: #ff0000; shader: flat" position="0.3 0 0"></a-entity>
+      <a-entity geometry="primitive: ring; radiusInner: 0.26; radiusOuter: 0.3" material="color: #ffd100; shader: flat" position="-0.6 -0.2 0"></a-entity>
+      <a-entity geometry="primitive: ring; radiusInner: 0.26; radiusOuter: 0.3" material="color: #00a651; shader: flat" position="0  -0.2 0"></a-entity>
+    </a-entity>
+
+    <!-- Main panel -->
+    <a-entity id="panel" position="0 1.5 -2.5">
+      <a-plane width="4.5" height="2.4" color="#0b1f2d" material="opacity:0.95"></a-plane>
+
+      <!-- Title -->
+      <a-entity position="0 0.95 0.01" text="value: Quiz Olímpico - Evo7Start; align:center; width:4.2; color:#ffd100; wrapCount:30"></a-entity>
+
+      <!-- Pergunta -->
+      <a-entity id="questionText" position="0 0.4 0.01" text="value: Carregando...; align:center; width:4.2; color:#ffffff; wrapCount:40"></a-entity>
+
+      <!-- Answer buttons -->
+      <a-entity id="answers" position="0 -0.3 0.01">
+        <a-box class="clickable" id="ans0" position="-1.4 0 0" depth="0.12" height="0.5" width="2.6" material="color:#1E90FF; opacity:0.95"></a-box>
+        <a-entity id="ans0txt" position="-1.4 0 0.06" text="value: ...; width:2; align:center; color:#000000"></a-entity>
+
+        <a-box class="clickable" id="ans1" position="0 0 0" depth="0.12" height="0.5" width="2.6" material="color:#1E90FF; opacity:0.95"></a-box>
+        <a-entity id="ans1txt" position="0 0 0.06" text="value: ...; width:2; align:center; color:#000000"></a-entity>
+
+        <a-box class="clickable" id="ans2" position="1.4 0 0" depth="0.12" height="0.5" width="2.6" material="color:#1E90FF; opacity:0.95"></a-box>
+        <a-entity id="ans2txt" position="1.4 0 0.06" text="value: ...; width:2; align:center; color:#000000"></a-entity>
+      </a-entity>
+
+      <!-- Score -->
+      <a-entity id="scoreText" position="0 -0.95 0.01" text="value: Pontuação: 0; align:center; width:4.2; color:#ffffff"></a-entity>
+    </a-entity>
+
+    <!-- Start screen overlay -->
+    <a-entity id="startScreen" position="0 1.6 -1.9">
+      <a-plane width="2.2" height="1.2" color="#001a33" material="opacity:0.98"></a-plane>
+      <a-entity position="0 0.3 0.01" text="value: Bem-vindo ao Quiz Olímpico!; align:center; width:1.9; color:#ffd100"></a-entity>
+      <a-entity position="0 -0.05 0.01" text="value: Responda perguntas e ganhe pontos.; align:center; width:1.9; color:#ffffff"></a-entity>
+      <a-box class="clickable" id="startBtn" position="0 -0.45 0.02" width="1" height="0.28" depth="0.08" material="color:#00a651"></a-box>
+      <a-entity position="0 -0.45 0.09" text="value: Iniciar; align:center; width:0.9; color:#000000"></a-entity>
+    </a-entity>
+
+    <!-- End screen (hidden initially) -->
+    <a-entity id="endScreen" visible="false" position="0 1.6 -1.9">
+      <a-plane width="2.4" height="1.4" color="#001a33" material="opacity:0.98"></a-plane>
+      <a-entity id="endText" position="0 0.25 0.01" text="value: Fim do Quiz; align:center; width:2.1; color:#ffd100"></a-entity>
+      <a-entity id="finalScore" position="0 -0.05 0.01" text="value: Sua pontuação: 0; align:center; width:2.1; color:#ffffff"></a-entity>
+      <a-box class="clickable" id="restartBtn" position="0 -0.5 0.02" width="1.1" height="0.28" depth="0.08" material="color:#1E90FF"></a-box>
+      <a-entity position="0 -0.5 0.09" text="value: Jogar novamente; align:center; width:1; color:#000000"></a-entity>
+    </a-entity>
+
+    <!-- small floor decoration -->
+    <a-entity position="0 0.02 -2.5">
+      <a-cylinder height="0.02" radius="1.4" color="#ffd100"></a-cylinder>
+    </a-entity>
+
+  </a-scene>
+
+<script>
+  // Perguntas - tema olímpico
+  const perguntas = [
+    {
+      pergunta: "Em que cidade as Olimpíadas de 2016 foram sediadas?",
+      respostas: ["Tóquio", "Rio de Janeiro", "Pequim"],
+      correta: 1
+    },
+    {
+      pergunta: "Qual desses esportes é tradicionalmente disputado em pista com tacos e salto?",
+      respostas: ["Atletismo", "Vela", "Ginástica artística"],
+      correta: 0
+    },
+    {
+      pergunta: "Quantas argolas compõem o símbolo olímpico?",
+      respostas: ["4", "5", "6"],
+      correta: 1
+    },
+    {
+      pergunta: "Qual país costuma liderar o quadro de medalhas em número total (histórico moderno)?",
+      respostas: ["China", "Estados Unidos", "Rússia"],
+      correta: 1
+    },
+    {
+      pergunta: "Em que cidade aconteceram as Olimpíadas de verão de 1996?",
+      respostas: ["Atlanta", "Barcelona", "Sydney"],
+      correta: 0
+    }
+  ];
+
+  let idx = 0;
+  let score = 0;
+
+  function setQuestion(i) {
+    const q = perguntas[i];
+    document.querySelector('#questionText').setAttribute('text', 'value', q.pergunta);
+    document.querySelector('#ans0txt').setAttribute('text', 'value', q.respostas[0]);
+    document.querySelector('#ans1txt').setAttribute('text', 'value', q.respostas[1]);
+    document.querySelector('#ans2txt').setAttribute('text', 'value', q.respostas[2]);
+    // reset colors
+    document.querySelector('#ans0').setAttribute('material', 'color', '#1E90FF');
+    document.querySelector('#ans1').setAttribute('material', 'color', '#1E90FF');
+    document.querySelector('#ans2').setAttribute('material', 'color', '#1E90FF');
+  }
+
+  function updateScore() {
+    document.querySelector('#scoreText').setAttribute('text', 'value', 'Pontuação: ' + score);
+  }
+
+  function showEnd() {
+    document.querySelector('#endScreen').setAttribute('visible', true);
+    document.querySelector('#startScreen').setAttribute('visible', false);
+    document.querySelector('#panel').setAttribute('visible', false);
+    document.querySelector('#endText').setAttribute('text', 'value', 'Fim do Quiz!');
+    document.querySelector('#finalScore').setAttribute('text', 'value', 'Sua pontuação: ' + score + ' / ' + perguntas.length);
+  }
+
+  function startGame() {
+    idx = 0;
+    score = 0;
+    document.querySelector('#endScreen').setAttribute('visible', false);
+    document.querySelector('#startScreen').setAttribute('visible', false);
+    document.querySelector('#panel').setAttribute('visible', true);
+    setQuestion(idx);
+    updateScore();
+  }
+
+  function handleAnswer(n) {
+    const q = perguntas[idx];
+    const selected = document.querySelector('#ans' + n);
+    if (n === q.correta) {
+      // acerto
+      score++;
+      selected.setAttribute('material', 'color', '#00a651'); // verde
+    } else {
+      selected.setAttribute('material', 'color', '#ff3333'); // vermelho
+      // mostrar a correta
+      document.querySelector('#ans' + q.correta).setAttribute('material', 'color', '#00a651');
+    }
+    updateScore();
+    // Avançar após pequeno delay
+    setTimeout(() => {
+      idx++;
+      if (idx >= perguntas.length) {
+        showEnd();
+      } else {
+        setQuestion(idx);
+      }
+    }, 900);
+  }
+
+  // Listeners
+  window.addEventListener('load', () => {
+    // Initially hide panel and end screen, show start
+    document.querySelector('#panel').setAttribute('visible', false);
+    document.querySelector('#endScreen').setAttribute('visible', false);
+    document.querySelector('#startScreen').setAttribute('visible', true);
+
+    // Click handlers for answers and buttons
+    document.querySelector('#ans0').addEventListener('click', () => handleAnswer(0));
+    document.querySelector('#ans1').addEventListener('click', () => handleAnswer(1));
+    document.querySelector('#ans2').addEventListener('click', () => handleAnswer(2));
+    document.querySelector('#startBtn').addEventListener('click', startGame);
+    document.querySelector('#restartBtn').addEventListener('click', startGame);
+
+    // Also support keyboard for quick testing on desktop
+    window.addEventListener('keydown', (e) => {
+      if (document.querySelector('#panel').getAttribute('visible')) {
+        if (e.key === '1') handleAnswer(0);
+        if (e.key === '2') handleAnswer(1);
+        if (e.key === '3') handleAnswer(2);
+      }
+    });
+  });
+</script>
+</body>
+</html>
